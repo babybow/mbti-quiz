@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MBTI Gen-Y Quiz</title>
+    <!-- โหลด Tailwind CSS เพื่อใช้ตกแต่งหน้าเว็บ -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ Kanit จาก Google Fonts -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Kanit', sans-serif; }
+        
+        /* อนิเมชั่นพื้นฐาน */
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(10px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(-10%); }
+            50% { transform: translateY(0); }
+        }
+        .animate-bounce-slow { animation: bounce-slow 2s infinite; }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 text-gray-800 flex items-center justify-center p-4">
+    
+    <!-- พื้นที่สำหรับแสดงผลแอป -->
+    <div id="app" class="w-full max-w-md"></div>
+
+    <script>
+        // --- ข้อมูลแบบทดสอบ ---
+        const questions = [
+            {
+                question: "วันศุกร์สิ้นเดือนหลังเลิกงาน ร่างกายโหยหาอะไรที่สุด? 🍻",
+                options: [
+                    { text: "ไปตี้ด่วน! หาทำคอนเทนต์ ชนแก้วกับเดอะแก๊ง เติมเอเนอร์จี้", type: "E" },
+                    { text: "กลับห้อง นอนเปื่อยดูซีรีส์ สั่งของอร่อยมากินคนเดียวฟินๆ", type: "I" }
+                ]
+            },
+            {
+                question: "เวลาโดนลากไปงานสังคมที่มีแต่คนไม่รู้จัก คุณจะ... 👀",
+                options: [
+                    { text: "ชิลมาก เดินทักทายทำความรู้จักคนใหม่ๆ หาคอนเนคชั่นปังๆ", type: "E" },
+                    { text: "หาคนคุ้นเคยสักคนแล้วเกาะติดแน่นๆ หรือยืนเนียนๆ อยู่มุมห้อง", type: "I" }
+                ]
+            },
+            {
+                question: "เวลาต้องเริ่มโปรเจกต์ใหม่ที่ทำงาน คุณอยากได้บรีฟแบบไหน? 💼",
+                options: [
+                    { text: "ขอแบบเป๊ะๆ มีสเต็ป 1-2-3 ชัดเจน บอกมาเลยว่าต้องทำอะไรบ้าง", type: "S" },
+                    { text: "ขอบรีฟภาพรวมกว้างๆ เป้าหมายคืออะไร ที่เหลือเดี๋ยวไปครีเอทวิธีเอง", type: "N" }
+                ]
+            },
+            {
+                question: "คุณมักจะจำเหตุการณ์ในอดีตแบบไหน? 🧠",
+                options: [
+                    { text: "จำรายละเอียดได้แม่นยำ ใครทำอะไร ที่ไหน ตอนกี่โมง", type: "S" },
+                    { text: "จำความรู้สึก หรือบรรยากาศมู้ดแอนด์โทนในตอนนั้นได้มากกว่า", type: "N" }
+                ]
+            },
+            {
+                question: "เวลาคุยเล่นกับเพื่อน ท็อปปิคที่คุยบ่อยสุดคือ... 💬",
+                options: [
+                    { text: "เรื่องรอบตัว อัปเดตชีวิตเพื่อน ดารา ร้านอาหารเปิดใหม่", type: "S" },
+                    { text: "ทฤษฎีสมคบคิด ปรัชญาชีวิต หรือโปรเจกต์ในฝันที่อยากทำ", type: "N" }
+                ]
+            },
+            {
+                question: "เพื่อนสนิททักมาร้องไห้เพราะโดนเท (ทั้งที่เตือนแล้วไม่ฟัง) คุณจะพิมพ์ตอบว่า... 📱",
+                options: [
+                    { text: "\"บอกแล้วใช่มั้ยว่าคนนี้ไม่โอเค วิเคราะห์ให้ฟังแล้ว มูฟออนเถอะแก\"", type: "T" },
+                    { text: "\"กอดๆ นะแก ร้องไห้ให้พอ ไม่เป็นไรนะ เดี๋ยวคืนนี้ไปหา\"", type: "F" }
+                ]
+            },
+            {
+                question: "อะไรทำให้คุณตัดสินใจ 'ลาออก' จากงานได้ง่ายที่สุด? 🚪",
+                options: [
+                    { text: "เงินเดือนไม่ขยับ โครงสร้างองค์กรพัง ไม่เห็นโอกาสเติบโตแบบจับต้องได้", type: "T" },
+                    { text: "ท็อกซิก! เพื่อนร่วมงานบ้ง หัวหน้าใช้อารมณ์ บั่นทอนจิตใจสุดๆ ไม่ไหวแล้ว", type: "F" }
+                ]
+            },
+            {
+                question: "พรุ่งนี้วันหยุดยาว คุณแพลนชีวิตไว้ว่ายังไง? 🏖️",
+                options: [
+                    { text: "คิดตารางไว้แล้ว ตื่นกี่โมง ไปคาเฟ่ไหน กินร้านอะไร จองไว้หมดละ", type: "J" },
+                    { text: "ค่อยตื่นมาดูมู้ดตัวเองอีกที อยากทำอะไรก็ทำ ปล่อยจอยๆ ไม่ฟิกซ์", type: "P" }
+                ]
+            },
+            {
+                question: "สภาพโต๊ะทำงาน หรือหน้า Desktop คอมของคุณตอนนี้... 💻",
+                options: [
+                    { text: "คลีนๆ จัดระเบียบโฟลเดอร์ไว้เป๊ะมาก หาอะไรก็เจอ", type: "J" },
+                    { text: "รกนิดนึง มีไฟล์ Untitled เต็มไปหมด (แต่เราหาของเจอนะ!)", type: "P" }
+                ]
+            },
+            {
+                question: "เวลาต้องทำงานให้เสร็จตาม Deadline คุณมักจะ... ⏳",
+                options: [
+                    { text: "ทำเสร็จล่วงหน้าแบบสวยๆ แบ่งเวลาทำ ไม่ชอบความรนราน", type: "J" },
+                    { text: "ปั่นไฟแลบในคืนสุดท้าย พลังแฝงมักจะมาตอนเดดไลน์จี้ตูด!", type: "P" }
+                ]
+            }
+        ];
+
+        // --- ข้อมูลผลลัพธ์ 16 บุคลิกภาพ ---
+        const resultsData = {
+            INTJ: { title: "นักวางแผนชีวิต (Mastermind)", desc: "วางแพลนเก่ง แอบซึน เด็ดขาด มีลอจิกในการใช้ชีวิตสูงปรี๊ด", emoji: "♟️" },
+            INTP: { title: "นักปราชญ์ช่างสงสัย (Thinker)", desc: "สายเนิร์ด ขี้สงสัย อินโทรเวิร์ตตัวพ่อตัวแม่ ชอบอยู่ในโลกความคิดตัวเอง", emoji: "🧪" },
+            ENTJ: { title: "ผู้นำสายแข็ง (Commander)", desc: "บอสใหญ่ ทะเยอทะยาน เป้าหมายมีไว้พุ่งชน แพชชั่นล้นเหลือ", emoji: "🚀" },
+            ENTP: { title: "นักโต้วาที (Debater)", desc: "ไอเดียพุ่ง ชอบความท้าทาย เถียงเก่งนัมเบอร์วัน แต่แก้ปัญหาเฉพาะหน้าเก่งมาก", emoji: "🔥" },
+            INFJ: { title: "ผู้หยั่งรู้ (Advocate)", desc: "ลึกลับ แต่อบอุ่น มีอุดมการณ์แรงกล้า แอบอ่านใจคนเก่งเหมือนมีตาทิพย์", emoji: "🔮" },
+            INFP: { title: "นักฝันโลกสวย (Mediator)", desc: "อาร์ตตัวแม่ อ่อนไหว รักสงบ ฮีลใจคนเก่ง ฟีลลิ่งนำทางชีวิต", emoji: "🌸" },
+            ENFJ: { title: "ตัวตึงสายซัพพอร์ต (Protagonist)", desc: "พี่สาว/พี่ชายแสนดี แคร์ทุกคนบนโลก เกิดมาเพื่อเป็นผู้นำทางใจ", emoji: "💖" },
+            ENFP: { title: "แหล่งพลังงานบวก (Campaigner)", desc: "สดใส ร่าเริง เฟรนด์ลี่ 100% เอเนอร์จี้ล้น เข้ากับคนง่ายมาก", emoji: "✨" },
+            ISTJ: { title: "ผู้คุมกฎ (Logistician)", desc: "เป๊ะเว่อร์ มีระเบียบ พึ่งพาได้เสมอ เดอะแบกของกลุ่มเวลาทำงาน", emoji: "📋" },
+            ISFJ: { title: "สายซัพพอร์ตใจบาง (Defender)", desc: "อบอุ่น ใส่ใจรายละเอียด ทุ่มเทเพื่อคนอื่นแบบเงียบๆ ใครอยู่ด้วยก็สบายใจ", emoji: "🛡️" },
+            ESTJ: { title: "ผู้บริหารสายเนี๊ยบ (Executive)", desc: "จริงจัง มีความรับผิดชอบสูง สายลุย สั่งการเก่ง งานต้องเดิน!", emoji: "🏢" },
+            ESFJ: { title: "สายปาร์ตี้ใจดี (Consul)", desc: "ป๊อปปูลาร์ ชอบดูแลเพื่อน สายเอนเตอร์เทน เป็นจุดศูนย์รวมของแก๊ง", emoji: "🎉" },
+            ISTP: { title: "ช่างเครื่องสุดเท่ (Virtuoso)", desc: "ชิลล์ๆ ลุยๆ รักอิสระ แก้ปัญหาเฉพาะหน้าเก่ง ไม่พูดเยอะเจ็บคอ", emoji: "🛠️" },
+            ISFP: { title: "ศิลปินรักอิสระ (Adventurer)", desc: "ติสท์ๆ รักสวยรักงาม ไม่ชอบกฎเกณฑ์ ใช้ชีวิตตามจังหวะของตัวเอง", emoji: "🎨" },
+            ESTP: { title: "นักผจญภัยใจกล้า (Entrepreneur)", desc: "สายลุย ตัวตั้งตัวตี กล้าเสี่ยง ชอบความตื่นเต้น อยู่ไม่ค่อยนิ่ง", emoji: "⚡" },
+            ESFP: { title: "ดาวเด่นประจำวง (Entertainer)", desc: "เอนเตอร์เทนเนอร์ตัวจริง อยู่ไหนก็มีแต่เสียงหัวเราะ เกลียดความน่าเบื่อ", emoji: "🎤" }
+        };
+
+        // --- สถานะของแอป ---
+        let appState = 'start'; // 'start', 'quiz', 'result'
+        let currentQIndex = 0;
+        let scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+        let finalType = null;
+
+        const appDiv = document.getElementById('app');
+
+        // --- ฟังก์ชั่นสลับหน้าจอ ---
+        function render() {
+            if (appState === 'start') {
+                appDiv.innerHTML = `
+                    <div class="bg-white/80 backdrop-blur-md p-8 rounded-3xl shadow-xl text-center border border-white fade-in">
+                        <div class="w-20 h-20 bg-gradient-to-tr from-purple-500 to-pink-500 rounded-2xl mx-auto flex items-center justify-center mb-6 shadow-lg rotate-3 transform hover:rotate-6 transition-transform">
+                            <svg class="text-white w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg>
+                        </div>
+                        <h1 class="text-3xl font-extrabold mb-3 text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-600">MBTI Quiz</h1>
+                        <p class="text-lg font-bold mb-2 text-gray-700">ฉบับวัยรุ่นปวดหลัง (Gen Y)</p>
+                        <p class="text-gray-500 mb-8 text-sm leading-relaxed">ค้นหาตัวตนของคุณผ่าน 10 คำถามชิลๆ ที่สะท้อนไลฟ์สไตล์การทำงานและการใช้ชีวิตแบบเรียลๆ เตรียมตัวให้พร้อมแล้วไปลุยกันเลย!</p>
+                        <button onclick="startGame()" class="w-full py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-1 flex items-center justify-center gap-2">
+                            เริ่มทดสอบเลย 
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                        </button>
+                        <p class="mt-4 text-xs text-gray-400">ใช้เวลาทำไม่เกิน 2 นาที ⏱️</p>
+                    </div>
+                `;
+            } 
+            else if (appState === 'quiz') {
+                const q = questions[currentQIndex];
+                const progress = ((currentQIndex + 1) / questions.length) * 100;
+                
+                let optionsHtml = q.options.map(opt => `
+                    <button onclick="handleAnswer('${opt.type}')" class="w-full text-left p-4 sm:p-5 rounded-2xl border-2 border-gray-100 hover:border-purple-300 hover:bg-purple-50 transition-all duration-200 group relative overflow-hidden bg-white shadow-sm mb-3">
+                        <span class="relative z-10 text-gray-700 font-medium group-hover:text-purple-900">${opt.text}</span>
+                    </button>
+                `).join('');
+
+                appDiv.innerHTML = `
+                    <div class="bg-white/90 backdrop-blur-md p-6 sm:p-8 rounded-3xl shadow-xl border border-white fade-in">
+                        <div class="mb-6">
+                            <div class="flex justify-between text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider">
+                                <span>คำถามที่ ${currentQIndex + 1}</span>
+                                <span>10</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div class="bg-gradient-to-r from-purple-500 to-pink-500 h-2.5 rounded-full transition-all duration-500 ease-out" style="width: ${progress}%"></div>
+                            </div>
+                        </div>
+                        <div class="min-h-[120px] mb-8">
+                            <h2 class="text-xl sm:text-2xl font-bold text-gray-800 leading-snug">${q.question}</h2>
+                        </div>
+                        <div class="space-y-4 flex flex-col">
+                            ${optionsHtml}
+                        </div>
+                    </div>
+                `;
+            } 
+            else if (appState === 'result') {
+                const res = resultsData[finalType];
+                appDiv.innerHTML = `
+                    <div class="bg-white/90 backdrop-blur-md p-6 sm:p-8 rounded-3xl shadow-2xl border border-white text-center fade-in">
+                        <div class="text-sm font-bold text-purple-500 tracking-widest uppercase mb-2">Your Vibe Is</div>
+                        <div class="text-6xl mb-4 mt-2 animate-bounce-slow">${res.emoji}</div>
+                        <h2 class="text-5xl font-black mb-2 text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-600">${finalType}</h2>
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4">${res.title}</h3>
+                        
+                        <div class="bg-purple-50 p-5 rounded-2xl mb-8 border border-purple-100">
+                            <p class="text-gray-700 leading-relaxed font-medium">"${res.desc}"</p>
+                        </div>
+
+                        <div class="space-y-3">
+                            <button onclick="copyToClipboard()" class="w-full py-4 bg-gray-900 hover:bg-black text-white rounded-xl font-bold text-base shadow-lg transition-all flex items-center justify-center gap-2">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line></svg>
+                                แชร์ผลลัพธ์
+                            </button>
+                            
+                            <button onclick="startGame()" class="w-full py-4 bg-white border-2 border-gray-200 hover:border-gray-300 hover:bg-gray-50 text-gray-700 rounded-xl font-bold text-base transition-all flex items-center justify-center gap-2">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                                เล่นใหม่อีกรอบ
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // --- ระบบจัดการข้อมูล ---
+        window.startGame = () => {
+            scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+            currentQIndex = 0;
+            appState = 'quiz';
+            render();
+        };
+
+        window.handleAnswer = (type) => {
+            scores[type]++;
+            if (currentQIndex < questions.length - 1) {
+                currentQIndex++;
+                render();
+            } else {
+                calculateResult();
+            }
+        };
+
+        window.calculateResult = () => {
+            const ei = scores.I >= scores.E ? 'I' : 'E';
+            const sn = scores.N >= scores.S ? 'N' : 'S';
+            const tf = scores.F >= scores.T ? 'F' : 'T';
+            const jp = scores.P >= scores.J ? 'P' : 'J';
+            
+            finalType = `${ei}${sn}${tf}${jp}`;
+            appState = 'result';
+            render();
+        };
+
+        window.copyToClipboard = () => {
+            const res = resultsData[finalType];
+            const text = `ฉันทำแบบทดสอบ MBTI ได้บุคลิกภาพ: ${finalType} - ${res.title} ${res.emoji}\nเพื่อนๆ ล่ะได้อะไรกัน? เข้ามาทำได้ที่ลิงก์นี้เลย! 👇\n[ใส่ลิงก์เว็บคุณที่นี่]`;
+            
+            // สร้าง textarea ล่องหนเพื่อใช้คำสั่ง copy
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            
+            try {
+                document.execCommand('copy');
+                alert('คัดลอกข้อความผลลัพธ์แล้ว! เอาไปแปะในแชทเพื่อนได้เลย 🎉\n\n(ปล. อย่าลืมแนบลิงก์เว็บที่ได้จาก Netlify ไปด้วยนะ!)');
+            } catch (err) {
+                console.error('Failed to copy', err);
+            }
+            
+            document.body.removeChild(textArea);
+        };
+
+        // แสดงหน้าแรกเมื่อโหลดเสร็จ
+        render();
+    </script>
+</body>
+</html>
